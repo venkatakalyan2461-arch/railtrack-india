@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>RailTrack India — Live Train Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:#0a0f1e;--surface:#111827;--surface2:#1a2235;--border:rgba(255,255,255,0.07);
+    --accent:#f97316;--accent2:#3b82f6;--success:#22c55e;--warning:#eab308;--danger:#ef4444;
+    --text:#f1f5f9;--muted:#64748b;--muted2:#94a3b8;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;}
+
+  header{background:linear-gradient(135deg,#0a0f1e,#0d1a3a);border-bottom:1px solid var(--border);padding:0 2rem;position:sticky;top:0;z-index:100;}
+  .header-inner{max-width:1200px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;height:64px;}
+  .logo{display:flex;align-items:center;gap:10px;text-decoration:none;}
+  .logo-icon{width:36px;height:36px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;}
+  .logo-icon svg{width:20px;height:20px;fill:white;}
+  .logo-text{font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:800;color:var(--text);}
+  .logo-text span{color:var(--accent);}
+  nav{display:flex;gap:2rem;}
+  nav a{color:var(--muted2);text-decoration:none;font-size:0.9rem;font-weight:500;transition:color 0.2s;}
+  nav a:hover,nav a.active{color:var(--text);}
+
+  .hero{background:linear-gradient(135deg,#0d1a3a,#0a0f1e 60%);padding:3rem 2rem 2.5rem;text-align:center;position:relative;overflow:hidden;}
+  .hero::before{content:'';position:absolute;top:-50%;left:50%;transform:translateX(-50%);width:600px;height:600px;border-radius:50%;background:radial-gradient(circle,rgba(249,115,22,0.08),transparent 70%);pointer-events:none;}
+  .hero h1{font-family:'Syne',sans-serif;font-size:2.6rem;font-weight:800;letter-spacing:-1px;margin-bottom:0.5rem;}
+  .hero h1 span{color:var(--accent);}
+  .hero p{color:var(--muted2);font-size:1rem;margin-bottom:2rem;}
+
+  .search-tabs{display:flex;justify-content:center;gap:0;margin-bottom:1.5rem;}
+  .tab-btn{background:var(--surface);border:1px solid var(--border);color:var(--muted2);padding:0.5rem 1.4rem;font-size:0.85rem;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all 0.2s;font-weight:500;}
+  .tab-btn:first-child{border-radius:8px 0 0 8px;}
+  .tab-btn:last-child{border-radius:0 8px 8px 0;}
+  .tab-btn.active{background:var(--accent);color:white;border-color:var(--accent);}
+
+  .search-panel{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:1.5rem;max-width:700px;margin:0 auto;}
+  .search-row{display:flex;gap:10px;flex-wrap:wrap;}
+  .search-input{flex:1;min-width:130px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.95rem;padding:0.75rem 1rem;outline:none;transition:border-color 0.2s;}
+  .search-input:focus{border-color:var(--accent);}
+  .search-input::placeholder{color:var(--muted);}
+  .search-btn{background:var(--accent);color:white;border:none;border-radius:10px;padding:0.75rem 1.5rem;font-family:'Syne',sans-serif;font-weight:700;font-size:0.9rem;cursor:pointer;white-space:nowrap;}
+  .search-btn:hover{background:#ea6c0a;}
+  input[type=date]{background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.9rem;padding:0.75rem 1rem;outline:none;flex:0 0 auto;width:160px;}
+
+  main{max-width:1200px;margin:0 auto;padding:2rem;}
+  .section-title{font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:8px;}
+  .section-title .dot{width:8px;height:8px;background:var(--accent);border-radius:50%;}
+
+  .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:2rem;}
+  .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.2rem;}
+  .stat-val{font-family:'Syne',sans-serif;font-size:1.8rem;font-weight:800;}
+  .stat-label{font-size:0.78rem;color:var(--muted2);margin-top:4px;}
+  .stat-card.orange .stat-val{color:var(--accent);}
+  .stat-card.blue .stat-val{color:#60a5fa;}
+  .stat-card.green .stat-val{color:#4ade80;}
+  .stat-card.red .stat-val{color:#f87171;}
+
+  .loader{display:none;text-align:center;padding:2rem;color:var(--muted2);}
+  .loader.show{display:block;}
+  .spinner{width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 1rem;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+
+  .error-box{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.25);border-radius:12px;padding:1.2rem 1.5rem;margin-bottom:1rem;color:#fca5a5;display:none;}
+  .error-box.show{display:block;}
+
+  .tracking-panel{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:1.5rem;margin-bottom:2rem;display:none;}
+  .tracking-panel.visible{display:block;}
+  .tracking-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.5rem;flex-wrap:wrap;gap:12px;}
+  .live-badge{background:rgba(239,68,68,0.2);color:#f87171;border:1px solid rgba(239,68,68,0.3);border-radius:20px;padding:4px 12px;font-size:0.78rem;font-weight:600;display:flex;align-items:center;gap:6px;}
+  .live-dot{width:7px;height:7px;background:#f87171;border-radius:50%;animation:pulse 1.2s infinite;}
+  .close-btn{background:var(--surface2);border:1px solid var(--border);color:var(--muted2);border-radius:8px;padding:4px 12px;cursor:pointer;font-size:0.85rem;}
+
+  .timeline{position:relative;padding-left:2rem;}
+  .timeline-item{position:relative;padding-bottom:1.5rem;display:flex;gap:1rem;}
+  .timeline-item:last-child{padding-bottom:0;}
+  .tl-line{position:absolute;left:-1.5rem;top:10px;bottom:-10px;width:2px;background:var(--border);}
+  .timeline-item:last-child .tl-line{display:none;}
+  .tl-dot{position:absolute;left:-1.9rem;top:6px;width:10px;height:10px;border-radius:50%;border:2px solid var(--border);background:var(--bg);z-index:1;}
+  .tl-dot.passed{background:var(--success);border-color:var(--success);}
+  .tl-dot.current{background:var(--accent);border-color:var(--accent);box-shadow:0 0 0 4px rgba(249,115,22,0.2);animation:pulse 1.5s infinite;}
+  .tl-dot.upcoming{background:var(--bg);border-color:var(--muted);}
+  .tl-station-name{font-weight:500;font-size:0.95rem;}
+  .tl-station-name.current-station{color:var(--accent);font-weight:600;}
+  .tl-times{display:flex;gap:1.5rem;margin-top:4px;flex-wrap:wrap;}
+  .tl-time-label{font-size:0.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;}
+  .tl-time-val{font-size:0.88rem;font-weight:500;margin-top:1px;}
+  .tl-time-val.late{color:var(--warning);}
+  .tl-delay{font-size:0.75rem;color:var(--warning);margin-top:2px;}
+
+  .pnr-result{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:1.5rem;margin-bottom:2rem;display:none;}
+  .pnr-result.visible{display:block;}
+  .pnr-info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1rem;margin-bottom:1.5rem;}
+  .pnr-info-card{background:var(--surface2);border-radius:10px;padding:1rem;}
+  .pnr-info-label{font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;}
+  .pnr-info-value{font-size:0.95rem;font-weight:600;}
+  .passenger-table{width:100%;border-collapse:collapse;}
+  .passenger-table th{text-align:left;font-size:0.75rem;color:var(--muted);text-transform:uppercase;padding:8px 0;border-bottom:1px solid var(--border);}
+  .passenger-table td{padding:10px 0;border-bottom:1px solid var(--border);font-size:0.88rem;}
+  .passenger-table tr:last-child td{border-bottom:none;}
+  .cnf{color:var(--success);font-weight:600;}
+  .wl{color:var(--warning);font-weight:600;}
+  .rac{color:#60a5fa;font-weight:600;}
+
+  .train-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:1.5rem;margin-bottom:1rem;cursor:pointer;transition:border-color 0.2s,transform 0.15s;}
+  .train-card:hover{border-color:rgba(249,115,22,0.4);transform:translateY(-1px);}
+  .train-card-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1rem;}
+  .train-type-badge{background:rgba(59,130,246,0.15);color:#60a5fa;border:1px solid rgba(59,130,246,0.2);border-radius:6px;padding:3px 10px;font-size:0.75rem;font-weight:600;}
+  .route-row{display:flex;align-items:center;margin-bottom:1rem;}
+  .station-block{text-align:center;min-width:90px;}
+  .station-time{font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:800;}
+  .station-name{font-size:0.78rem;color:var(--muted2);margin-top:2px;}
+  .duration-label{font-size:0.75rem;color:var(--muted2);text-align:center;margin-top:4px;}
+  .train-footer{display:flex;justify-content:space-between;align-items:center;padding-top:1rem;border-top:1px solid var(--border);flex-wrap:wrap;gap:8px;}
+  .classes{display:flex;gap:6px;flex-wrap:wrap;}
+  .class-tag{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:2px 8px;font-size:0.72rem;color:var(--muted2);}
+  .status-badge{padding:4px 12px;border-radius:20px;font-size:0.8rem;font-weight:600;}
+  .status-ontime{background:rgba(34,197,94,0.15);color:#4ade80;border:1px solid rgba(34,197,94,0.2);}
+  .status-late{background:rgba(234,179,8,0.15);color:#facc15;border:1px solid rgba(234,179,8,0.2);}
+
+  .popular-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem;}
+  .quick-train-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.2rem;cursor:pointer;transition:all 0.2s;}
+  .quick-train-card:hover{border-color:rgba(249,115,22,0.4);}
+  .qtc-number{font-size:0.72rem;color:var(--accent);font-weight:700;letter-spacing:1px;}
+  .qtc-name{font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;margin:4px 0;}
+  .qtc-route{font-size:0.8rem;color:var(--muted2);}
+  .qtc-footer{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);}
+
+  .search-wrap{position:relative;flex:1;min-width:130px;}
+  .suggestions{position:absolute;top:100%;left:0;right:0;background:var(--surface2);border:1px solid var(--border);border-radius:10px;margin-top:4px;z-index:200;overflow:hidden;display:none;max-height:220px;overflow-y:auto;}
+  .suggestions.show{display:block;}
+  .suggestion-item{padding:10px 14px;cursor:pointer;font-size:0.9rem;display:flex;justify-content:space-between;align-items:center;}
+  .suggestion-item:hover{background:rgba(255,255,255,0.05);}
+  .suggestion-item .sug-code{font-size:0.75rem;color:var(--accent);font-weight:600;}
+
+  @media(max-width:768px){.stats-row{grid-template-columns:repeat(2,1fr);}.hero h1{font-size:1.8rem;}nav{display:none;}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <a class="logo" href="#">
+      <div class="logo-icon"><svg viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V6a2 2 0 012-2zm0 2v8h16V6H4zm2 10h2v2H6v-2zm4 0h2v2h-2v-2zm4 0h2v2h-2v-2z"/></svg></div>
+      <span class="logo-text">Rail<span>Track</span></span>
+    </a>
+    <nav>
+      <a href="#" class="active">Live Tracking</a>
+      <a href="#">PNR Status</a>
+      <a href="#">Trains Between</a>
+    </nav>
+  </div>
+</header>
+
+</div>
+
+<div class="hero">
+  <h1>Track Your Train <span>Live</span></h1>
+  <p>Real-time train status, PNR check & trains between stations — Indian Railways data</p>
+
+  <div class="search-tabs">
+    <button class="tab-btn active" onclick="switchTab('train')">🚂 Train Status</button>
+    <button class="tab-btn" onclick="switchTab('pnr')">🎫 PNR Status</button>
+    <button class="tab-btn" onclick="switchTab('between')">🔍 Trains Between</button>
+  </div>
+
+  <div class="search-panel" id="panel-train">
+    <div class="search-row">
+      <div class="search-wrap">
+        <input class="search-input" id="trainInput" placeholder="Train name or number (e.g. Rajdhani or 12301)" oninput="onTrainInput(this.value)" autocomplete="off"/>
+        <div class="suggestions" id="trainSuggestions"></div>
+      </div>
+      <input type="date" id="trainDate"/>
+      <button class="search-btn" onclick="searchTrain()">Track Train</button>
+    </div>
+  </div>
+
+  <div class="search-panel" id="panel-pnr" style="display:none">
+    <div class="search-row">
+      <input class="search-input" id="pnrInput" placeholder="Enter 10-digit PNR number" maxlength="10" style="letter-spacing:2px"/>
+      <button class="search-btn" onclick="checkPNR()">Check PNR</button>
+    </div>
+  </div>
+
+  <div class="search-panel" id="panel-between" style="display:none">
+    <div class="search-row">
+      <div class="search-wrap">
+        <input class="search-input" id="fromInput" placeholder="From (e.g. NDLS)" oninput="showStationSug(this,'fromSug')" autocomplete="off"/>
+        <div class="suggestions" id="fromSug"></div>
+      </div>
+      <div class="search-wrap">
+        <input class="search-input" id="toInput" placeholder="To (e.g. HWH)" oninput="showStationSug(this,'toSug')" autocomplete="off"/>
+        <div class="suggestions" id="toSug"></div>
+      </div>
+      <input type="date" id="betweenDate"/>
+      <button class="search-btn" onclick="searchBetween()">Search</button>
+    </div>
+  </div>
+</div>
+
+<main>
+  <div class="stats-row">
+    <div class="stat-card orange"><div class="stat-val">13,169</div><div class="stat-label">Trains daily</div></div>
+    <div class="stat-card blue"><div class="stat-val">7,325</div><div class="stat-label">Stations</div></div>
+    <div class="stat-card green"><div class="stat-val">23M+</div><div class="stat-label">Passengers daily</div></div>
+    <div class="stat-card red"><div class="stat-val">67,415</div><div class="stat-label">km of track</div></div>
+  </div>
+
+  <div class="loader" id="loader"><div class="spinner"></div>Fetching live data from Indian Railways...</div>
+  <div class="error-box" id="errorBox"></div>
+
+  <!-- Live Tracking Result -->
+  <div class="tracking-panel" id="trackingPanel">
+    <div class="tracking-header">
+      <div>
+        <div style="font-size:0.75rem;color:var(--accent);font-weight:600;letter-spacing:1px;" id="tp-number"></div>
+        <div style="font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:800;margin-top:2px;" id="tp-name"></div>
+        <div style="font-size:0.85rem;color:var(--muted2);margin-top:4px;" id="tp-pos"></div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <span class="live-badge"><span class="live-dot"></span>LIVE</span>
+        <button class="close-btn" onclick="closeSection('trackingPanel')">✕ Close</button>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1rem;margin-bottom:1.5rem;" id="tp-meta"></div>
+    <div class="section-title"><span class="dot"></span>Station Timeline</div>
+    <div class="timeline" id="timeline"></div>
+  </div>
+
+  <!-- PNR Result -->
+  <div class="pnr-result" id="pnrResult">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;flex-wrap:wrap;gap:12px;">
+      <div>
+        <div style="font-size:0.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;">PNR Number</div>
+        <div style="font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:800;margin-top:2px;" id="pr-pnr"></div>
+      </div>
+      <button class="close-btn" onclick="closeSection('pnrResult')">✕ Close</button>
+    </div>
+    <div class="pnr-info-grid" id="pr-info"></div>
+    <div class="section-title"><span class="dot"></span>Passenger Details</div>
+    <table class="passenger-table">
+      <thead><tr><th>#</th><th>Booking Status</th><th>Current Status</th><th>Coach / Berth</th></tr></thead>
+      <tbody id="pr-passengers"></tbody>
+    </table>
+  </div>
+
+  <div id="searchResults"></div>
+
+  <div id="popularSection">
+    <div class="section-title"><span class="dot"></span>Popular Trains — Click to Track</div>
+    <div class="popular-grid" id="popularGrid"></div>
+  </div>
+</main>
+
+<script>
+const BASE = 'https://indianrailapi.com/api/v2';
+
+
+const today = new Date().toISOString().split('T')[0];
+document.getElementById('trainDate').value = today;
+document.getElementById('betweenDate').value = today;
+
+
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active',['train','pnr','between'][i]===tab));
+  ['train','pnr','between'].forEach(t => document.getElementById('panel-'+t).style.display = t===tab?'block':'none');
+}
+
+function showLoader(v) { document.getElementById('loader').classList.toggle('show',v); }
+function showError(msg) { const b=document.getElementById('errorBox'); b.textContent=msg; b.classList.add('show'); setTimeout(()=>b.classList.remove('show'),7000); }
+function closeSection(id) {
+  const el = document.getElementById(id);
+  el.classList.remove('visible'); el.style.display='none';
+  document.getElementById('popularSection').style.display='block';
+  document.getElementById('searchResults').innerHTML='';
+}
+function dateToYMD(d) { return d.replace(/-/g,''); }
+
+// Large local train database for instant name/number search
+const POPULAR_TRAINS = [
+  {number:"12301",name:"Howrah Rajdhani Express",from:"HWH",fromName:"Howrah Jn",to:"NDLS",toName:"New Delhi",dep:"16:55",arr:"10:05",duration:"17h 10m",type:"Rajdhani",classes:["1A","2A","3A"],days:"Daily",status:"ontime",delay:0},
+  {number:"12302",name:"New Delhi Rajdhani Express",from:"NDLS",fromName:"New Delhi",to:"HWH",toName:"Howrah Jn",dep:"17:00",arr:"10:00",duration:"17h 00m",type:"Rajdhani",classes:["1A","2A","3A"],days:"Daily",status:"late",delay:15},
+  {number:"12951",name:"Mumbai Rajdhani Express",from:"MMCT",fromName:"Mumbai Central",to:"NDLS",toName:"New Delhi",dep:"17:00",arr:"08:35",duration:"15h 35m",type:"Rajdhani",classes:["1A","2A","3A"],days:"Daily",status:"ontime",delay:0},
+  {number:"12621",name:"Tamil Nadu Express",from:"MAS",fromName:"Chennai Central",to:"NDLS",toName:"New Delhi",dep:"22:00",arr:"07:45",duration:"33h 45m",type:"Superfast",classes:["1A","2A","3A","SL"],days:"Daily",status:"late",delay:20},
+  {number:"12627",name:"Karnataka Express",from:"SBC",fromName:"KSR Bengaluru",to:"NDLS",toName:"New Delhi",dep:"20:15",arr:"06:20",duration:"34h 05m",type:"Superfast",classes:["1A","2A","3A","SL"],days:"Daily",status:"ontime",delay:0},
+  {number:"12004",name:"Lucknow Shatabdi Express",from:"NDLS",fromName:"New Delhi",to:"LKO",toName:"Lucknow",dep:"06:10",arr:"12:45",duration:"6h 35m",type:"Shatabdi",classes:["CC","EC"],days:"Daily",status:"ontime",delay:0},
+];
+
+// Extended train database — 100+ trains for name search
+const TRAIN_DB = [
+  {n:"12301",name:"Howrah Rajdhani Express"},{n:"12302",name:"New Delhi Rajdhani Express"},
+  {n:"12951",name:"Mumbai Rajdhani Express"},{n:"12952",name:"New Delhi Mumbai Rajdhani"},
+  {n:"12953",name:"August Kranti Rajdhani"},{n:"12954",name:"August Kranti Rajdhani"},
+  {n:"12431",name:"Thiruvananthapuram Rajdhani"},{n:"12432",name:"Trivandrum Rajdhani"},
+  {n:"12433",name:"Chennai Rajdhani Express"},{n:"12434",name:"Chennai Rajdhani Express"},
+  {n:"12423",name:"Dibrugarh Rajdhani"},{n:"12424",name:"Dibrugarh Rajdhani"},
+  {n:"12621",name:"Tamil Nadu Express"},{n:"12622",name:"Tamil Nadu Express"},
+  {n:"12627",name:"Karnataka Express"},{n:"12628",name:"Karnataka Express"},
+  {n:"12001",name:"Bhopal Shatabdi Express"},{n:"12002",name:"Bhopal Shatabdi Express"},
+  {n:"12003",name:"Lucknow Swarna Shatabdi"},{n:"12004",name:"Lucknow Shatabdi Express"},
+  {n:"12005",name:"Kalka Shatabdi Express"},{n:"12006",name:"Kalka Shatabdi Express"},
+  {n:"12007",name:"Chennai Shatabdi Express"},{n:"12008",name:"Chennai Shatabdi Express"},
+  {n:"12009",name:"Mumbai Shatabdi Express"},{n:"12010",name:"Mumbai Shatabdi Express"},
+  {n:"12011",name:"Kalka Shatabdi Express"},{n:"12012",name:"Kalka Shatabdi Express"},
+  {n:"12013",name:"Amritsar Shatabdi Express"},{n:"12014",name:"Amritsar Shatabdi Express"},
+  {n:"12017",name:"Dehradun Shatabdi Express"},{n:"12018",name:"Dehradun Shatabdi Express"},
+  {n:"12019",name:"Howrah Shatabdi Express"},{n:"12020",name:"Howrah Shatabdi Express"},
+  {n:"12021",name:"Howrah Janshatabdi Express"},{n:"12022",name:"Howrah Janshatabdi"},
+  {n:"12051",name:"Dadar Madgaon Janshatabdi"},{n:"12052",name:"Madgaon Dadar Janshatabdi"},
+  {n:"12259",name:"Sealdah Duronto Express"},{n:"12260",name:"Sealdah Duronto Express"},
+  {n:"12261",name:"Mumbai Duronto Express"},{n:"12262",name:"Mumbai Duronto Express"},
+  {n:"12263",name:"Pune Duronto Express"},{n:"12264",name:"Pune Duronto Express"},
+  {n:"11057",name:"Csmt Amritsar Express"},{n:"11058",name:"Amritsar Mumbai Express"},
+  {n:"12311",name:"Kalka Mail"},{n:"12312",name:"Kalka Mail"},
+  {n:"12313",name:"Sealdah Rajdhani Express"},{n:"12314",name:"Sealdah Rajdhani Express"},
+  {n:"12315",name:"Annanya Express"},{n:"12316",name:"Annanya Express"},
+  {n:"12321",name:"Howrah Mumbai Mail"},{n:"12322",name:"Mumbai Howrah Mail"},
+  {n:"12339",name:"Coalfield Express"},{n:"12340",name:"Coalfield Express"},
+  {n:"12381",name:"Poorva Express"},{n:"12382",name:"Poorva Express"},
+  {n:"12391",name:"Shramjeevi Express"},{n:"12392",name:"Shramjeevi Express"},
+  {n:"12393",name:"Sampoorna Kranti Express"},{n:"12394",name:"Sampoorna Kranti Express"},
+  {n:"12397",name:"Mahabodhi Express"},{n:"12398",name:"Mahabodhi Express"},
+  {n:"12401",name:"Magadh Express"},{n:"12402",name:"Magadh Express"},
+  {n:"12409",name:"Gondwana Express"},{n:"12410",name:"Gondwana Express"},
+  {n:"12419",name:"Gomti Express"},{n:"12420",name:"Gomti Express"},
+  {n:"12425",name:"Jammu Rajdhani Express"},{n:"12426",name:"Jammu Rajdhani Express"},
+  {n:"12437",name:"Rajdhani Express"},{n:"12438",name:"Secunderabad Rajdhani"},
+  {n:"12439",name:"Ranchi Rajdhani Express"},{n:"12440",name:"Ranchi Rajdhani Express"},
+  {n:"12441",name:"Bilaspur Rajdhani"},{n:"12442",name:"Bilaspur Rajdhani"},
+  {n:"12443",name:"Haldia Duronto Express"},{n:"12444",name:"Haldia Duronto Express"},
+  {n:"12473",name:"Sarvodaya Express"},{n:"12474",name:"Sarvodaya Express"},
+  {n:"12487",name:"Seemanchal Express"},{n:"12488",name:"Seemanchal Express"},
+  {n:"12559",name:"Shiv Ganga Express"},{n:"12560",name:"Shiv Ganga Express"},
+  {n:"12561",name:"Swatantrata Senani Express"},{n:"12562",name:"Swatantrata Senani Express"},
+  {n:"12563",name:"Bihar Sampark Kranti"},{n:"12564",name:"Bihar Sampark Kranti"},
+  {n:"12581",name:"Manduadih Express"},{n:"12582",name:"Manduadih Express"},
+  {n:"12583",name:"Lucknow Express"},{n:"12584",name:"Lucknow Express"},
+  {n:"12591",name:"Gorakhpur Express"},{n:"12592",name:"Gorakhpur Express"},
+  {n:"12593",name:"Lucknow Express"},{n:"12594",name:"Lucknow Express"},
+  {n:"12595",name:"Gorakhpur Antyodaya"},{n:"12596",name:"Gorakhpur Antyodaya"},
+  {n:"12615",name:"Grand Trunk Express"},{n:"12616",name:"Grand Trunk Express"},
+  {n:"12617",name:"Mangala Lakshadweep Express"},{n:"12618",name:"Mangala Lakshadweep"},
+  {n:"12625",name:"Kerala Express"},{n:"12626",name:"Kerala Express"},
+  {n:"12629",name:"Karnataka Sampark Kranti"},{n:"12630",name:"Karnataka Sampark Kranti"},
+  {n:"12633",name:"Kanyakumari Express"},{n:"12634",name:"Kanyakumari Express"},
+  {n:"12637",name:"Pandian Express"},{n:"12638",name:"Pandian Express"},
+  {n:"12639",name:"Brindavan Express"},{n:"12640",name:"Brindavan Express"},
+  {n:"12641",name:"Thirukkural Express"},{n:"12642",name:"Thirukkural Express"},
+  {n:"12643",name:"Nellai Express"},{n:"12644",name:"Nellai Express"},
+  {n:"12645",name:"Millennium Express"},{n:"12646",name:"Millennium Express"},
+  {n:"12649",name:"Karnataka Sampark Kranti"},{n:"12650",name:"Karnataka Sampark Kranti"},
+  {n:"12657",name:"Chennai Mail"},{n:"12658",name:"Chennai Mail"},
+  {n:"12671",name:"Nilagiri Express"},{n:"12672",name:"Nilagiri Express"},
+  {n:"12689",name:"Nagercoil Express"},{n:"12690",name:"Nagercoil Express"},
+  {n:"12691",name:"Chennai Express"},{n:"12692",name:"Chennai Express"},
+  {n:"12695",name:"Trivandrum Mail"},{n:"12696",name:"Trivandrum Mail"},
+  {n:"12701",name:"Hussainsagar Express"},{n:"12702",name:"Hussainsagar Express"},
+  {n:"12707",name:"Andhra Pradesh Express"},{n:"12708",name:"Andhra Pradesh Express"},
+  {n:"12711",name:"Pinakini Express"},{n:"12712",name:"Pinakini Express"},
+  {n:"12713",name:"Satavahana Express"},{n:"12714",name:"Satavahana Express"},
+  {n:"12717",name:"Ratnachal Express"},{n:"12718",name:"Ratnachal Express"},
+  {n:"12721",name:"Dakshin Express"},{n:"12722",name:"Dakshin Express"},
+  {n:"12723",name:"Telangana Express"},{n:"12724",name:"Telangana Express"},
+  {n:"12727",name:"Godavari Express"},{n:"12728",name:"Godavari Express"},
+  {n:"12731",name:"Tuticorin Express"},{n:"12732",name:"Tuticorin Express"},
+  {n:"12759",name:"Charminar Express"},{n:"12760",name:"Charminar Express"},
+  {n:"12779",name:"Goa Express"},{n:"12780",name:"Goa Express"},
+  {n:"12809",name:"Mumbai Howrah Mail"},{n:"12810",name:"Howrah Mumbai Mail"},
+  {n:"12839",name:"Chennai Mail"},{n:"12840",name:"Chennai Mail"},
+  {n:"12841",name:"Coromandel Express"},{n:"12842",name:"Coromandel Express"},
+  {n:"12859",name:"Gitanjali Express"},{n:"12860",name:"Gitanjali Express"},
+  {n:"12869",name:"Howrah Express"},{n:"12870",name:"Howrah Express"},
+  {n:"12875",name:"Neelachal Express"},{n:"12876",name:"Neelachal Express"},
+  {n:"12879",name:"LTT Bhubaneswar Express"},{n:"12880",name:"LTT Bhubaneswar Express"},
+];
+
+function onTrainInput(val) {
+  const box = document.getElementById('trainSuggestions');
+  if (!val || val.length < 2) { box.classList.remove('show'); return; }
+  const v = val.toLowerCase();
+  // Search both POPULAR_TRAINS and TRAIN_DB
+  const fromDB = TRAIN_DB.filter(t =>
+    t.n.startsWith(val) || t.name.toLowerCase().includes(v)
+  ).slice(0, 8);
+  const fromPop = POPULAR_TRAINS.filter(t =>
+    t.number.startsWith(val) || t.name.toLowerCase().includes(v)
+  );
+  // Merge, deduplicate by number
+  const seen = new Set();
+  const results = [...fromPop.map(t=>({n:t.number,name:t.name})), ...fromDB]
+    .filter(t => { if(seen.has(t.n)) return false; seen.add(t.n); return true; })
+    .slice(0, 8);
+  if (!results.length) { box.classList.remove('show'); return; }
+  box.innerHTML = results.map(t =>
+    `<div class="suggestion-item" onclick="selectTrain('${t.n}')">
+      <span>${t.name}</span><span class="sug-code">${t.n}</span>
+    </div>`
+  ).join('');
+  box.classList.add('show');
+}
+
+function selectTrain(num) {
+  document.getElementById('trainInput').value = num;
+  document.getElementById('trainSuggestions').classList.remove('show');
+  searchTrain();
+}
+
+// ── LIVE TRAIN STATUS (Real API) ──────────────────────
+async function searchTrain() {
+  let input = document.getElementById('trainInput').value.trim();
+  const date = dateToYMD(document.getElementById('trainDate').value);
+  if (!input) return showError('Please enter a train name or number.');
+
+  // Extract number if user typed name (e.g "Rajdhani Express 12301")
+  const numMatch = input.match(/\b(\d{4,5})\b/);
+  let num = numMatch ? numMatch[1] : input;
+
+  // If still not a number, try to find in popular trains list by name
+  if (!/^\d{4,5}$/.test(num)) {
+    const found = POPULAR_TRAINS.find(t => t.name.toLowerCase().includes(input.toLowerCase()));
+    if (found) num = found.number;
+    else return showError('Please select a train from the suggestions or enter a train number.');
+  }
+
+  showLoader(true);
+  document.getElementById('trackingPanel').style.display='none';
+  try {
+    const r = await fetch(`/api/livetrainstatus?train=${num}&date=${date}`);
+    const d = await r.json();
+    showLoader(false);
+    // RapidAPI success check
+    const success = d.status?.result === 'success' || d.code === 200 || (d.body && d.body.stations);
+    if (!success) return showError(d.status?.message?.message || d.error || 'No data for this train/date. Try a different date.');
+    renderTracking(d, num);
+  } catch(e) { showLoader(false); showError('Network error: '+e.message); }
+}
+
+function renderTracking(apiResp, trainNum) {
+  // RapidAPI response: apiResp.data.body.stations
+  const body = (apiResp.data && apiResp.data.body) ? apiResp.data.body
+             : (apiResp.body ? apiResp.body : apiResp);
+  const stations    = body.stations || [];
+  const currentCode = body.current_station || '';
+  const statusMsg   = body.train_status_message || '';
+  const terminated  = body.terminated || false;
+
+  document.getElementById('popularSection').style.display = 'none';
+  document.getElementById('searchResults').innerHTML = '';
+  document.getElementById('tp-number').textContent = trainNum;
+  document.getElementById('tp-name').textContent = body.train_name || 'Train ' + trainNum;
+  document.getElementById('tp-pos').textContent = statusMsg;
+
+  const hasDelay = stations.some(s =>
+    s.actual_arrival_time && s.actual_arrival_time !== '--' &&
+    s.arrivalTime !== '--' && s.actual_arrival_time !== s.arrivalTime
+  );
+  const statusHtml = terminated
+    ? `<span style="color:var(--muted2)">Reached Destination ✓</span>`
+    : hasDelay
+      ? `<span style="color:var(--warning)">Running Late</span>`
+      : `<span style="color:var(--success)">On Time</span>`;
+
+  const date = body.server_timestamp ? body.server_timestamp.split('T')[0] : '—';
+  document.getElementById('tp-meta').innerHTML = `
+    <div style="background:var(--surface2);border-radius:10px;padding:1rem;">
+      <div style="font-size:0.7rem;color:var(--muted);text-transform:uppercase;margin-bottom:4px;">Date</div>
+      <div style="font-weight:600;">${date}</div>
+    </div>
+    <div style="background:var(--surface2);border-radius:10px;padding:1rem;">
+      <div style="font-size:0.7rem;color:var(--muted);text-transform:uppercase;margin-bottom:4px;">Status</div>
+      <div style="font-weight:600;">${statusHtml}</div>
+    </div>
+    <div style="background:var(--surface2);border-radius:10px;padding:1rem;">
+      <div style="font-size:0.7rem;color:var(--muted);text-transform:uppercase;margin-bottom:4px;">Total Stops</div>
+      <div style="font-weight:600;">${stations.length}</div>
+    </div>
+  `;
+
+  const curIdx = stations.findIndex(s => s.stationCode === currentCode);
+
+  document.getElementById('timeline').innerHTML = stations.map((s, i) => {
+    const st = terminated ? 'passed'
+             : i < curIdx  ? 'passed'
+             : i === curIdx ? 'current'
+             : 'upcoming';
+    const isCurrent = i === curIdx && !terminated;
+
+    const schArr = s.arrivalTime  || '--';
+    const actArr = s.actual_arrival_time   || '--';
+    const schDep = s.departureTime || '--';
+    const actDep = s.actual_departure_time || '--';
+    const isLate = actArr !== '--' && schArr !== '--' && actArr !== schArr;
+
+    return `<div class="timeline-item">
+      <div class="tl-line"></div>
+      <div class="tl-dot ${st}"></div>
+      <div style="flex:1;">
+        <div class="tl-station-name ${isCurrent ? 'current-station' : ''}">
+          ${s.stationName} <span style="font-size:0.72rem;color:var(--muted)">(${s.stationCode})</span>${isCurrent ? ' 📍' : ''}
+        </div>
+        <div class="tl-times">
+          ${schArr !== '--' ? `<div><div class="tl-time-label">Sch Arr</div><div class="tl-time-val">${schArr}</div></div>` : ''}
+          ${actArr !== '--' && actArr !== schArr ? `<div><div class="tl-time-label">Act Arr</div><div class="tl-time-val late">${actArr}</div></div>` : ''}
+          ${schDep !== '--' ? `<div><div class="tl-time-label">Dep</div><div class="tl-time-val">${schDep}</div></div>` : ''}
+          ${actDep !== '--' && actDep !== schDep ? `<div><div class="tl-time-label">Act Dep</div><div class="tl-time-val late">${actDep}</div></div>` : ''}
+        </div>
+        <div style="font-size:0.72rem;color:var(--muted);margin-top:2px;">Day ${s.dayCount} · ${s.distance} km</div>
+        ${isLate ? `<div class="tl-delay">⚠ Running late</div>` : ''}
+        ${st === 'passed' && schDep !== '--' ? `<div style="font-size:0.72rem;color:var(--success);margin-top:2px;">✓ Departed</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+
+  const panel = document.getElementById('trackingPanel');
+  panel.style.display = 'block';
+  panel.classList.add('visible');
+  panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ── PNR STATUS (Real API) ─────────────────────────────
+async function checkPNR() {
+  const pnr = document.getElementById('pnrInput').value.trim();
+  if (pnr.length<10) return showError('Enter a valid 10-digit PNR.');
+  // API key is in server.js
+  showLoader(true);
+  try {
+    const r = await fetch(`/api/pnr?pnr=${pnr}`);
+    const d = await r.json();
+    showLoader(false);
+    if (d.ResponseCode!=='200') return showError(d.Message||'PNR not found.');
+    renderPNR(d, pnr);
+  } catch(e) { showLoader(false); showError('Network error: '+e.message); }
+}
+
+function renderPNR(data, pnr) {
+  document.getElementById('pr-pnr').textContent = pnr;
+  document.getElementById('pr-info').innerHTML = `
+    <div class="pnr-info-card"><div class="pnr-info-label">Train</div><div class="pnr-info-value" style="font-size:0.85rem;">${data.TrainNumber||'—'} — ${data.TrainName||'—'}</div></div>
+    <div class="pnr-info-card"><div class="pnr-info-label">From</div><div class="pnr-info-value">${data.From||'—'}</div></div>
+    <div class="pnr-info-card"><div class="pnr-info-label">To</div><div class="pnr-info-value">${data.To||'—'}</div></div>
+    <div class="pnr-info-card"><div class="pnr-info-label">Date</div><div class="pnr-info-value">${data.Doj||'—'}</div></div>
+    <div class="pnr-info-card"><div class="pnr-info-label">Class</div><div class="pnr-info-value">${data.Class||'—'}</div></div>
+    <div class="pnr-info-card"><div class="pnr-info-label">Chart</div><div class="pnr-info-value" style="color:${data.ChartStatus==='CHART PREPARED'?'#4ade80':'#facc15'}">${data.ChartStatus||'—'}</div></div>
+  `;
+  const pass = data.PassengerStatus||[];
+  document.getElementById('pr-passengers').innerHTML = pass.map((p,i)=>{
+    const cls = p.BookingStatus?.startsWith('CNF')?'cnf':p.BookingStatus?.startsWith('WL')?'wl':p.BookingStatus?.startsWith('RAC')?'rac':'';
+    return `<tr><td>${i+1}</td><td>${p.BookingStatus||'—'}</td><td class="${cls}">${p.CurrentStatus||'—'}</td><td>${p.Coach||'—'} / ${p.Berth||'—'}</td></tr>`;
+  }).join('')||'<tr><td colspan="4" style="color:var(--muted);padding:1rem 0;">No passenger data</td></tr>';
+  const el = document.getElementById('pnrResult');
+  el.style.display='block'; el.classList.add('visible');
+  document.getElementById('popularSection').style.display='none';
+  el.scrollIntoView({behavior:'smooth'});
+}
+
+// ── TRAINS BETWEEN STATIONS (Real API) ───────────────
+async function searchBetween() {
+  const from = document.getElementById('fromInput').value.replace(/.*\((\w+)\).*/,'$1').trim().toUpperCase()||document.getElementById('fromInput').value.trim().toUpperCase();
+  const to = document.getElementById('toInput').value.replace(/.*\((\w+)\).*/,'$1').trim().toUpperCase()||document.getElementById('toInput').value.trim().toUpperCase();
+  const date = dateToYMD(document.getElementById('betweenDate').value);
+  if (!from||!to) return showError('Enter both station codes.');
+  if (false) {
+    document.getElementById('popularSection').style.display='none';
+    document.getElementById('searchResults').innerHTML=`<div class="section-title"><span class="dot"></span>Demo Results</div>`+POPULAR_TRAINS.slice(0,4).map(trainCardHTML).join('');
+    return;
+  }
+  showLoader(true);
+  try {
+    const r = await fetch(`/api/trainsbetween?from=${from}&to=${to}&date=${date}`);
+    const d = await r.json();
+    showLoader(false);
+    if (d.ResponseCode!=='200'||!d.Trains?.length) return showError(d.Message||'No trains found.');
+    document.getElementById('popularSection').style.display='none';
+    document.getElementById('searchResults').innerHTML=`<div class="section-title"><span class="dot"></span>Trains: ${from} → ${to}</div>`+d.Trains.map(t=>`
+      <div class="train-card" onclick="selectTrain('${t.TrainNumber}')">
+        <div class="train-card-header">
+          <div><div style="font-size:0.75rem;color:var(--accent);font-weight:600;">${t.TrainNumber}</div><div style="font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:800;">${t.TrainName}</div></div>
+          <span class="train-type-badge">${t.TrainType||'Express'}</span>
+        </div>
+        <div class="route-row">
+          <div class="station-block"><div class="station-time">${t.DepartureTime||'--:--'}</div><div class="station-name">${from}</div></div>
+          <div style="flex:1;padding:0 12px;"><div style="height:2px;background:var(--border);position:relative;margin-top:12px;"><span style="position:absolute;right:-4px;top:-6px;color:var(--muted);font-size:10px;">▶</span></div><div class="duration-label">${t.Duration||''}</div></div>
+          <div class="station-block"><div class="station-time">${t.ArrivalTime||'--:--'}</div><div class="station-name">${to}</div></div>
+        </div>
+        <div class="train-footer">
+          <div class="classes">${(t.AvailableClasses||[]).map(c=>`<span class="class-tag">${c}</span>`).join('')}</div>
+          <span style="font-size:0.78rem;color:var(--muted2);">${t.RunsOn||''}</span>
+        </div>
+      </div>`).join('');
+  } catch(e) { showLoader(false); showError('Network error: '+e.message); }
+}
+
+// ── STATION AUTOCOMPLETE ──────────────────────────────
+const STATIONS=[
+  {code:"NDLS",name:"New Delhi"},{code:"HWH",name:"Howrah Jn"},{code:"MMCT",name:"Mumbai Central"},
+  {code:"MAS",name:"Chennai Central"},{code:"SBC",name:"KSR Bengaluru"},{code:"SC",name:"Secunderabad"},
+  {code:"SDAH",name:"Sealdah"},{code:"LKO",name:"Lucknow"},{code:"BSB",name:"Varanasi"},
+  {code:"BDTS",name:"Bandra Terminus"},{code:"ADI",name:"Ahmedabad"},{code:"JP",name:"Jaipur"},
+  {code:"CNB",name:"Kanpur Central"},{code:"PNBE",name:"Patna Jn"},{code:"BPL",name:"Bhopal Jn"},
+  {code:"GKP",name:"Gorakhpur"},{code:"PUNE",name:"Pune Jn"},{code:"NGP",name:"Nagpur"},
+  {code:"HYB",name:"Hyderabad"},{code:"AMD",name:"Ahmedabad Jn"}
+];
+function showStationSug(inp,sugId){
+  const val=inp.value,box=document.getElementById(sugId);
+  if(!val||val.length<1){box.classList.remove('show');return;}
+  const f=STATIONS.filter(s=>s.code.startsWith(val.toUpperCase())||s.name.toLowerCase().includes(val.toLowerCase())).slice(0,6);
+  if(!f.length){box.classList.remove('show');return;}
+  box.innerHTML=f.map(s=>`<div class="suggestion-item" onclick="selStn('${inp.id}','${sugId}','${s.name}','${s.code}')"><span>${s.name}</span><span class="sug-code">${s.code}</span></div>`).join('');
+  box.classList.add('show');
+}
+function selStn(inpId,sugId,name,code){
+  document.getElementById(inpId).value=`${name} (${code})`;
+  document.getElementById(sugId).classList.remove('show');
+}
+
+// ── DEMO FALLBACKS ────────────────────────────────────
+function showDemoTracking(train) {
+  renderTracking({
+    ResponseCode:"200",TrainName:train.name,StartDate:new Date().toLocaleDateString('en-IN'),
+    CurrentStation:{StationName:"Kanpur Central",StationCode:"CNB",DelayInArrival:train.delay>0?train.delay+' M':'00 M'},
+    TrainRoute:[
+      {StationName:train.fromName,StationCode:train.from,ScheduleArrival:"Source",ActualArrival:"Source",ScheduleDeparture:train.dep,ActualDeparture:train.dep,DelayInArrival:"-",IsDeparted:"Y"},
+      {StationName:"Mughal Sarai Jn",StationCode:"MGS",ScheduleArrival:"21:10",ActualArrival:"21:24",ScheduleDeparture:"21:15",ActualDeparture:"21:26",DelayInArrival:"14 M",IsDeparted:"Y"},
+      {StationName:"Allahabad Jn",StationCode:"ALD",ScheduleArrival:"22:30",ActualArrival:"22:44",ScheduleDeparture:"22:45",ActualDeparture:"22:50",DelayInArrival:"14 M",IsDeparted:"Y"},
+      {StationName:"Kanpur Central",StationCode:"CNB",ScheduleArrival:"01:20",ActualArrival:"01:36",ScheduleDeparture:"01:30",ActualDeparture:null,DelayInArrival:train.delay>0?train.delay+' M':'00 M',IsDeparted:"N"},
+      {StationName:"Agra Cantt",StationCode:"AGC",ScheduleArrival:"05:00",ActualArrival:null,ScheduleDeparture:"05:05",ActualDeparture:null,DelayInArrival:"-",IsDeparted:"N"},
+      {StationName:train.toName,StationCode:train.to,ScheduleArrival:train.arr,ActualArrival:null,ScheduleDeparture:"Destination",ActualDeparture:null,DelayInArrival:"-",IsDeparted:"N"},
+    ]
+  }, train.number);
+}
+function showDemoPNR(pnr) {
+  renderPNR({
+    ResponseCode:"200",TrainNumber:"12301",TrainName:"Howrah Rajdhani Express",
+    From:"Howrah Jn",To:"New Delhi",Doj:new Date().toLocaleDateString('en-IN'),
+    Class:"3A — AC 3 Tier",ChartStatus:"Chart Not Prepared",
+    PassengerStatus:[
+      {BookingStatus:"CNF/B2/34",CurrentStatus:"CNF/B2/34",Coach:"B2",Berth:"34 Lower"},
+      {BookingStatus:"WL/14",CurrentStatus:"WL/8",Coach:"—",Berth:"—"},
+      {BookingStatus:"RAC/12",CurrentStatus:"RAC/6",Coach:"S1",Berth:"Side Lower"},
+    ]
+  },pnr);
+}
+
+function trainCardHTML(t){
+  const sc=t.status==='ontime'?'status-ontime':'status-late';
+  const st=t.status==='ontime'?'✓ On Time':`⚠ ${t.delay} min late`;
+  return `<div class="train-card" onclick="showDemoTracking(${JSON.stringify(t).replace(/"/g,'&quot;')})">
+    <div class="train-card-header"><div><div style="font-size:0.75rem;color:var(--accent);font-weight:600;">${t.number}</div><div style="font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:800;">${t.name}</div></div><span class="train-type-badge">${t.type}</span></div>
+    <div class="route-row"><div class="station-block"><div class="station-time">${t.dep}</div><div class="station-name">${t.fromName}</div></div><div style="flex:1;padding:0 12px;"><div style="height:2px;background:var(--border);position:relative;margin-top:12px;"><span style="position:absolute;right:-4px;top:-6px;color:var(--muted);font-size:10px;">▶</span></div><div class="duration-label">${t.duration}</div></div><div class="station-block"><div class="station-time">${t.arr}</div><div class="station-name">${t.toName}</div></div></div>
+    <div class="train-footer"><div class="classes">${t.classes.map(c=>`<span class="class-tag">${c}</span>`).join('')}</div><span class="status-badge ${sc}">${st}</span></div>
+  </div>`;
+}
+
+// Popular grid
+document.getElementById('popularGrid').innerHTML=POPULAR_TRAINS.map(t=>`
+  <div class="quick-train-card" onclick="showDemoTracking(${JSON.stringify(t).replace(/"/g,'&quot;')})">
+    <div class="qtc-number">${t.number}</div><div class="qtc-name">${t.name}</div><div class="qtc-route">${t.fromName} → ${t.toName}</div>
+    <div class="qtc-footer"><span class="train-type-badge" style="font-size:0.7rem;">${t.type}</span><span class="status-badge ${t.status==='ontime'?'status-ontime':'status-late'}" style="font-size:0.72rem;">${t.status==='ontime'?'On Time':t.delay+' min late'}</span></div>
+  </div>`).join('');
+
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.search-wrap')) document.querySelectorAll('.suggestions').forEach(s=>s.classList.remove('show'));
+});
+</script>
+</body>
+</html>
