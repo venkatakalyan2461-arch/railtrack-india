@@ -7,7 +7,7 @@ const path    = require('path');
 const app  = express();
 const PORT = 3000;
 
-const RAPIDAPI_KEY  = '2ee7844988mshfddb4d2e7fff858p126e3ejsne66db0780dc6';
+const RAPIDAPI_KEY = process.env.RAPIDAPI_KEY || '2ee7844988mshfddb4d2e7fff858p126e3ejsne66db0780dc6';
 const RAPIDAPI_HOST = 'indian-railway-irctc.p.rapidapi.com';
 
 const headers = {
