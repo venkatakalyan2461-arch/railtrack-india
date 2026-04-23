@@ -7,7 +7,7 @@ const path    = require('path');
 const app  = express();
 const PORT = 3000;
 
-const RAPIDAPI_KEY = process.env.RAPIDAPI_KEY || '2ee7844988mshfddb4d2e7fff858p126e3ejsne66db0780dc6';
+const RAPIDAPI_KEY  = '2ee7844988mshfddb4d2e7fff858p126e3ejsne66db0780dc6';
 const RAPIDAPI_HOST = 'indian-railway-irctc.p.rapidapi.com';
 
 const headers = {
@@ -18,6 +18,15 @@ const headers = {
 };
 
 // Serve frontend
+// Allow requests from Netlify and any origin
+app.use((req, res, next) => {
+  res.header('Access-Control-Allow-Origin', '*');
+  res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.header('Access-Control-Allow-Headers', 'Content-Type');
+  if (req.method === 'OPTIONS') return res.sendStatus(200);
+  next();
+});
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 // ── DEBUG ROUTE ──
@@ -104,4 +113,20 @@ app.get('/api/searchtrain', async (req, res) => {
 app.listen(PORT, () => {
   console.log(`\n✅  RailTrack server → http://localhost:${PORT}`);
   console.log(`   Debug → http://localhost:${PORT}/debug?train=12051&date=20260422\n`);
+
+  // Keep Render awake — ping every 14 minutes
+  const RENDER_URL = process.env.RENDER_EXTERNAL_URL;
+  if (RENDER_URL) {
+    setInterval(async () => {
+      try {
+        await axios.get(RENDER_URL + '/health');
+        console.log('Keep-alive ping sent');
+      } catch(e) {
+        console.log('Keep-alive failed:', e.message);
+      }
+    }, 14 * 60 * 1000);
+  }
 });
+
+// Health check endpoint
+app.get('/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));

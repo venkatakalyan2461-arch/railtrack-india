@@ -430,7 +430,7 @@ async function searchTrain() {
   showLoader(true);
   document.getElementById('trackingPanel').style.display='none';
   try {
-    const r = await fetch(`/api/livetrainstatus?train=${num}&date=${date}`);
+    const r = await fetch(`https://railtrack-india.onrender.com/api/livetrainstatus?train=${num}&date=${date}`);
     const d = await r.json();
     showLoader(false);
     // RapidAPI success check
@@ -529,7 +529,7 @@ async function checkPNR() {
   // API key is in server.js
   showLoader(true);
   try {
-    const r = await fetch(`/api/pnr?pnr=${pnr}`);
+    const r = await fetch(`https://railtrack-india.onrender.com/api/pnr?pnr=${pnr}`);
     const d = await r.json();
     showLoader(false);
     if (d.ResponseCode!=='200') return showError(d.Message||'PNR not found.');
@@ -571,7 +571,7 @@ async function searchBetween() {
   }
   showLoader(true);
   try {
-    const r = await fetch(`/api/trainsbetween?from=${from}&to=${to}&date=${date}`);
+    const r = await fetch(`https://railtrack-india.onrender.com/api/trainsbetween?from=${from}&to=${to}&date=${date}`);
     const d = await r.json();
     showLoader(false);
     if (d.ResponseCode!=='200'||!d.Trains?.length) return showError(d.Message||'No trains found.');
